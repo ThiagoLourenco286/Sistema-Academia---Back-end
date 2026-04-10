@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  INSTRUTOR
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  role         Role     @default(INSTRUTOR)
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  fichas       Ficha[]
+  tokens       Token[]
+
+  @@map("Users")
+}
+
+enum Status {
+  ATIVO
+  VENCIDO
+  CANCELADO
+}
+
+enum PlanoTipo {
+  MENSAL
+  TRIMESTRAL
+  ANUAL
+  PERSONALIZADO
+}
+
+model Plano {
+  id          String    @id @default(uuid())
+  nome        String?
+  tipo        PlanoTipo @unique
+  valor       Decimal   @db.Decimal(10, 2)
+  duracaoDias Int       @map("duracao_dias")
+  ativo       Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  alunos Aluno[]
+
+  @@map("Planos")
+}
+
+model Aluno {
+  id                       String   @id @default(uuid())
+  name                     String
+  matricula                String   @unique @default("TMP")
+  cadastroDePessoasFisicas String   @unique @map("CPF")
+  dataDeNascimento         DateTime @map("data_de_nascimento")
+
+  plano   Plano?  @relation(fields: [planoId], references: [id])
+  planoId String? @map("plano_id")
+
+  status Status  @default(ATIVO)
+  fichas Ficha[]
+
+  @@map("Alunos")
+}
+
+model Ficha {
+  id          String   @id @default(uuid())
+  titulo      String?
+  fichaTreino String   @map("ficha_treino")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  aluno   Aluno  @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  alunoId String @map("aluno_id")
+
+  professor   User   @relation(fields: [professorId], references: [id])
+  professorId String @map("professor_id")
+
+  @@map("Fichas")
+}
+
+enum TokenType {
+  PASSWORD_RECOVER
+}
+
+model Token {
+  id        String    @id @default(uuid())
+  type      TokenType
+  createdAt DateTime  @default(now()) @map("created_At")
+
+  user   User   @relation(fields: [userId], references: [id])
+  userId String @map("user_id")
+
+  @@map("tokens")
+}
